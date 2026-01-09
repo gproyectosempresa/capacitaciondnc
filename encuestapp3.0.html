@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detección de Necesidades de Capacitación - FO-DH-103</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-height: 100vh; padding: 20px; }
+        .app-container { max-width: 900px; margin: 0 auto; background: white; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; }
+        .header h3 { font-weight: 700; margin-bottom: 5px; }
+        .code-badge { background: rgba(255,255,255,0.2); padding: 5px 15px; border-radius: 20px; display: inline-block; font-size: 0.85rem; margin-top: 10px; }
+        
+        .step-container { padding: 40px; display: none; animation: fadeIn 0.5s; }
+        .step-container.active { display: block; }
+        
+        .chat-bubble { background: #f8f9fa; border-radius: 20px 20px 20px 0; padding: 20px; margin-bottom: 20px; color: #333; font-weight: 500; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .chat-avatar { width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; display: flex; align-items: center; justify-content: center; margin-right: 15px; float: left; font-size: 1.3rem; }
+        
+        textarea, input[type="text"], input[type="number"], select { border: 2px solid #e9ecef; border-radius: 10px !important; transition: all 0.3s; }
+        textarea:focus, input:focus, select:focus { border-color: #667eea; box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25) !important; }
+        
+        .mic-btn { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: all 0.3s; background: #667eea; color: white; border: none; }
+        .mic-btn:hover { background: #764ba2; transform: scale(1.05); }
+        .mic-btn.listening { background-color: #dc3545 !important; animation: pulse 1.5s infinite; }
+        
+        canvas { border: 2px dashed #ccc; border-radius: 10px; cursor: crosshair; touch-action: none; background: #fafafa; }
+        /* Fijar tamaño del área de firma para que siempre sea igual */
+        #signature-pad { width: 700px !important; height: 200px !important; max-width: 700px; max-height: 200px; display: block; }
+        
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4); }
+        .btn-success { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); border: none; }
+        
+        .table-competencias { width: 100%; margin: 20px 0; }
+        .table-competencias th { background: #667eea; color: white; padding: 10px; text-align: center; font-size: 0.9rem; }
+        .table-competencias td { padding: 8px; text-align: center; }
+        .table-competencias input, .table-competencias select { width: 100%; padding: 5px; border-radius: 5px; border: 1px solid #ddd; }
+        
+        .quick-select { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+        .quick-select-btn { padding: 8px 15px; border-radius: 20px; border: 2px solid #667eea; background: white; color: #667eea; cursor: pointer; transition: all 0.3s; font-size: 0.9rem; }
+        .quick-select-btn:hover { background: #667eea; color: white; }
+        
+        #report-template { display: none; padding: 40px; font-family: 'Times New Roman', serif; }
+        .report-header { border-bottom: 3px solid #667eea; padding-bottom: 15px; margin-bottom: 25px; }
+        .report-section { margin: 25px 0; page-break-inside: avoid; }
+        .report-section h5 { color: #667eea; font-weight: bold; border-left: 4px solid #667eea; padding-left: 10px; margin-bottom: 15px; }
+        .report-field { margin: 10px 0; padding: 10px; background: #f8f9fa; border-radius: 5px; }
+        .report-field strong { color: #333; }
+        .signature-img { max-width: 250px; margin-top: 20px; border: 1px solid #ddd; padding: 5px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h3><i class="fas fa-graduation-cap"></i> Detección de Necesidades de Capacitación</h3>
+        <div class="code-badge">FO-DH-103 REV.1</div>
+        <p class="mb-0 mt-3">Sistema Inteligente de Evaluación</p>
+    </div>
+
+    <div class="progress" style="height: 5px;">
+        <div class="progress-bar" role="progressbar" style="width: 0%;" id="progressBar"></div>
+    </div>
+
+    <form id="dncForm">
+        <!-- PASO 0: Fecha -->
+        <div class="step-container active" id="step0">
+            <h4 class="mb-4"><i class="fas fa-calendar-alt text-primary"></i> Fecha de Evaluación</h4>
+            <div class="mb-3">
+                <label class="form-label">Fecha:</label>
+                <input type="date" class="form-control form-control-lg" id="fecha" required>
+            </div>
+            <button type="button" class="btn btn-primary btn-lg w-100 mt-3" onclick="nextStep()">Continuar <i class="fas fa-arrow-right"></i></button>
+        </div>
+
+        <!-- PASO 1: Información General -->
+        <div class="step-container" id="step1">
+            <h4 class="mb-4"><i class="fas fa-info-circle text-primary"></i> 1. Información General</h4>
+            
+            <div class="mb-3">
+                <label class="form-label">Nombre del Departamento o Área:</label>
+                <input type="text" class="form-control" id="departamento" placeholder="Ej. Recursos Humanos">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Nombre del Encargado de la Evaluación:</label>
+                <input type="text" class="form-control" id="encargado" placeholder="Nombre del encargado"> 
+                <div class="quick-select" id="quickNamesEncargado"></div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Puesto del Encargado:</label>
+                <input type="text" class="form-control" id="puestoEncargado" placeholder="Ej. Gerente de RH">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Nombre del Colaborador a Evaluar:</label>
+                <input type="text" class="form-control" id="colaborador" placeholder="Escribe o selecciona">
+                <div class="quick-select" id="quickNames"></div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Cargo del Colaborador:</label>
+                <input type="text" class="form-control" id="cargo" placeholder="Ej. Analista de Ventas">
+            </div>
+
+            <div class="d-flex justify-content-between mt-4">
+                <button type="button" class="btn btn-light" onclick="prevStep()"><i class="fas fa-arrow-left"></i> Atrás</button>
+                <button type="button" class="btn btn-primary px-4" onclick="nextStep()">Siguiente <i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+
+        <!-- PASO 2: Evaluación del Desempeño -->
+        <div class="step-container" id="step2">
+            <div class="d-flex align-items-start mb-4">
+                <div class="chat-avatar"><i class="fas fa-chart-line"></i></div>
+                <div class="chat-bubble flex-grow-1">
+                    <strong>2. Evaluación del Desempeño Actual</strong><br>
+                    Describe brevemente el desempeño actual del colaborador y/o área (puede basarse en KPIs o percepción cualitativa)
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label class="text-muted small mb-1">Desempeño General:</label>
+                <div class="input-group">
+                    <textarea class="form-control" rows="3" id="desempeno" placeholder="Describe el desempeño general..."></textarea>
+                    <button class="btn mic-btn" type="button" onclick="toggleRecording('desempeno')">
+                        <i class="fas fa-microphone" id="micIcondesempeno"></i>
+                    </button>
+                </div>
+                <div id="recordingStatusdesempeno" class="text-danger small mt-1" style="display:none;">🔴 Grabando...</div>
+            </div>
+
+            <div class="mb-3">
+                <label class="text-muted small mb-1">Áreas de Oportunidad:</label>
+                <div class="input-group">
+                    <textarea class="form-control" rows="3" id="areasOportunidad" placeholder="Identifica áreas de mejora..."></textarea>
+                    <button class="btn mic-btn" type="button" onclick="toggleRecording('areasOportunidad')">
+                        <i class="fas fa-microphone" id="micIconareasOportunidad"></i>
+                    </button>
+                </div>
+                <div id="recordingStatusareasOportunidad" class="text-danger small mt-1" style="display:none;">🔴 Grabando...</div>
+            </div>
+
+            <div class="d-flex justify-content-between mt-4">
+                <button type="button" class="btn btn-light" onclick="prevStep()"><i class="fas fa-arrow-left"></i> Atrás</button>
+                <button type="button" class="btn btn-primary px-4" onclick="nextStep()">Siguiente <i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+
+        <!-- PASO 3: Identificación de Habilidades -->
+        <div class="step-container" id="step3">
+            <h4 class="mb-4"><i class="fas fa-tasks text-primary"></i> 3. Identificación de Habilidades</h4>
+            
+            <div class="table-responsive">
+                <table class="table table-competencias table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Área/Competencia</th>
+                            <th>Nivel Actual</th>
+                            <th>Nivel Requerido</th>
+                            <th>Tipo</th>
+                            <th>Duración (hrs)</th>
+                            <th>Prioridad</th>
+                        </tr>
+                    </thead>
+                    <tbody id="competenciasTable">
+                        <tr>
+                            <td><input type="text" placeholder="Ej. Liderazgo" class="comp-area"></td>
+                            <td>
+                                <select class="comp-actual">
+                                    <option value="">-</option>
+                                    <option value="Bajo">Bajo</option>
+                                    <option value="Medio">Medio</option>
+                                    <option value="Alto">Alto</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select class="comp-requerido">
+                                    <option value="">-</option>
+                                    <option value="Bajo">Bajo</option>
+                                    <option value="Medio">Medio</option>
+                                    <option value="Alto">Alto</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select class="comp-tipo">
+                                    <option value="">-</option>
+                                    <option value="Interna">Interna</option>
+                                    <option value="Externa">Externa</option>
+                                </select>
+                            </td>
+                            <td><input type="number" class="comp-duracion" placeholder="8"></td>
+                            <td>
+                                <select class="comp-prioridad">
+                                    <option value="">-</option>
+                                    <option value="Alta">Alta</option>
+                                    <option value="Media">Media</option>
+                                    <option value="Baja">Baja</option>
+                                </select>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary mb-3" onclick="addCompetenciaRow()">
+                <i class="fas fa-plus"></i> Agregar Fila
+            </button>
+
+            <div class="mb-3">
+                <label class="form-label">¿En qué áreas específicas se necesitan mejorar las competencias?</label>
+                <div class="input-group">
+                    <textarea class="form-control" rows="3" id="areasEspecificas" placeholder="Especifica las áreas..."></textarea>
+                    <button class="btn mic-btn" type="button" onclick="toggleRecording('areasEspecificas')">
+                        <i class="fas fa-microphone" id="micIconareasEspecificas"></i>
+                    </button>
+                </div>
+                <div id="recordingStatusareasEspecificas" class="text-danger small mt-1" style="display:none;">🔴 Grabando...</div>
+            </div>
+
+            <div class="d-flex justify-content-between mt-4">
+                <button type="button" class="btn btn-light" onclick="prevStep()"><i class="fas fa-arrow-left"></i> Atrás</button>
+                <button type="button" class="btn btn-primary px-4" onclick="nextStep()">Siguiente <i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+
+        <!-- PASO 4: Método de Evaluación -->
+        <div class="step-container" id="step4">
+            <div class="d-flex align-items-start mb-4">
+                <div class="chat-avatar"><i class="fas fa-clipboard-check"></i></div>
+                <div class="chat-bubble flex-grow-1">
+                    <strong>4. Método de Evaluación</strong><br>
+                    ¿Cómo se han identificado las necesidades de capacitación?
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <div class="input-group">
+                    <textarea class="form-control" rows="4" id="metodoEvaluacion" placeholder="Ej. Observación directa, resultados de KPIs, evaluaciones de desempeño, feedback de compañeros..."></textarea>
+                    <button class="btn mic-btn" type="button" onclick="toggleRecording('metodoEvaluacion')">
+                        <i class="fas fa-microphone" id="micIconmetodoEvaluacion"></i>
+                    </button>
+                </div>
+                <div id="recordingStatusmetodoEvaluacion" class="text-danger small mt-1" style="display:none;">🔴 Grabando...</div>
+            </div>
+
+            <div class="d-flex justify-content-between mt-4">
+                <button type="button" class="btn btn-light" onclick="prevStep()"><i class="fas fa-arrow-left"></i> Atrás</button>
+                <button type="button" class="btn btn-primary px-4" onclick="nextStep()">Siguiente <i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+
+        <!-- PASO 5: Objetivos -->
+        <div class="step-container" id="step5">
+            <div class="d-flex align-items-start mb-4">
+                <div class="chat-avatar"><i class="fas fa-bullseye"></i></div>
+                <div class="chat-bubble flex-grow-1">
+                    <strong>5. Objetivos de la Capacitación</strong><br>
+                    ¿Qué se espera lograr con la capacitación?
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label class="text-muted small mb-1">Objetivos Específicos:</label>
+                <div class="input-group">
+                    <textarea class="form-control" rows="3" id="objetivosEspecificos" placeholder="Define los objetivos concretos..."></textarea>
+                    <button class="btn mic-btn" type="button" onclick="toggleRecording('objetivosEspecificos')">
+                        <i class="fas fa-microphone" id="micIconobjetivosEspecificos"></i>
+                    </button>
+                </div>
+                <div id="recordingStatusobjetivosEspecificos" class="text-danger small mt-1" style="display:none;">🔴 Grabando...</div>
+            </div>
+
+            <div class="mb-3">
+                <label class="text-muted small mb-1">Resultados Esperados para el Colaborador:</label>
+                <div class="input-group">
+                    <textarea class="form-control" rows="2" id="resultadosColaborador" placeholder="¿Qué logrará el colaborador?"></textarea>
+                    <button class="btn mic-btn" type="button" onclick="toggleRecording('resultadosColaborador')">
+                        <i class="fas fa-microphone" id="micIconresultadosColaborador"></i>
+                    </button>
+                </div>
+                <div id="recordingStatusresultadosColaborador" class="text-danger small mt-1" style="display:none;">🔴 Grabando...</div>
+            </div>
+
+            <div class="mb-3">
+                <label class="text-muted small mb-1">Resultados Esperados para la Organización:</label>
+                <div class="input-group">
+                    <textarea class="form-control" rows="2" id="resultadosOrganizacion" placeholder="¿Qué logrará la empresa?"></textarea>
+                    <button class="btn mic-btn" type="button" onclick="toggleRecording('resultadosOrganizacion')">
+                        <i class="fas fa-microphone" id="micIconresultadosOrganizacion"></i>
+                    </button>
+                </div>
+                <div id="recordingStatusresultadosOrganizacion" class="text-danger small mt-1" style="display:none;">🔴 Grabando...</div>
+            </div>
+
+            <div class="d-flex justify-content-between mt-4">
+                <button type="button" class="btn btn-light" onclick="prevStep()"><i class="fas fa-arrow-left"></i> Atrás</button>
+                <button type="button" class="btn btn-primary px-4" onclick="nextStep()">Siguiente <i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+
+
+        <!-- PASO 6: Recomendaciones -->
+        <div class="step-container" id="step6">
+            <div class="d-flex align-items-start mb-4">
+                <div class="chat-avatar"><i class="fas fa-lightbulb"></i></div>
+                <div class="chat-bubble flex-grow-1">
+                    <strong>6. Recomendaciones Finales</strong><br>
+                    ¿Cómo puede ayudar la empresa, compañeros y DH al colaborador? ¿Qué es importante para él/ella?
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <div class="input-group">
+                    <textarea class="form-control" rows="4" id="recomendaciones" placeholder="Describe las recomendaciones y necesidades del colaborador..."></textarea>
+                    <button class="btn mic-btn" type="button" onclick="toggleRecording('recomendaciones')">
+                        <i class="fas fa-microphone" id="micIconrecomendaciones"></i>
+                    </button>
+                </div>
+                <div id="recordingStatusrecomendaciones" class="text-danger small mt-1" style="display:none;">🔴 Grabando...</div>
+            </div>
+
+            <div class="d-flex justify-content-between mt-4">
+                <button type="button" class="btn btn-light" onclick="prevStep()"><i class="fas fa-arrow-left"></i> Atrás</button>
+                <button type="button" class="btn btn-primary px-4" onclick="nextStep()">Siguiente <i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+
+        <!-- PASO 7: Clima Laboral -->
+        <div class="step-container" id="step7">
+            <div class="d-flex align-items-start mb-4">
+                <div class="chat-avatar"><i class="fas fa-users"></i></div>
+                <div class="chat-bubble flex-grow-1">
+                    <strong>7. Clima Laboral</strong><br>
+                    ¿Cómo influye el colaborador en el clima laboral de la empresa?
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <div class="input-group">
+                    <textarea class="form-control" rows="4" id="climaLaboral" placeholder="Describe su impacto en el ambiente de trabajo..."></textarea>
+                    <button class="btn mic-btn" type="button" onclick="toggleRecording('climaLaboral')">
+                        <i class="fas fa-microphone" id="micIconclimaLaboral"></i>
+                    </button>
+                </div>
+                <div id="recordingStatusclimaLaboral" class="text-danger small mt-1" style="display:none;">🔴 Grabando...</div>
+            </div>
+
+            <div class="d-flex justify-content-between mt-4">
+                <button type="button" class="btn btn-light" onclick="prevStep()"><i class="fas fa-arrow-left"></i> Atrás</button>
+                <button type="button" class="btn btn-primary px-4" onclick="nextStep()">Siguiente <i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+
+        <!-- PASO FINAL: Firma -->
+        <div class="step-container" id="stepSignature">
+            <h4 class="mb-3"><i class="fas fa-signature text-primary"></i> Validación y Firma</h4>
+            <p>Por favor, firme en el recuadro para validar la evaluación.</p>
+            
+            <div class="mb-3">
+                <label class="form-label">Nombre del Responsable:</label>
+                <input type="text" class="form-control" id="nombreResponsable" placeholder="Nombre completo">
+            </div>
+
+            <div class="d-flex justify-content-center mb-3">
+                <canvas id="signature-pad" width="700" height="200"></canvas>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm mb-3" onclick="clearSignature()">
+                <i class="fas fa-eraser"></i> Borrar Firma
+            </button>
+
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> Al finalizar, se generará un documento PDF con el formato FO-DH-103
+            </div>
+
+            <div class="d-flex justify-content-between mt-4">
+                <button type="button" class="btn btn-light" onclick="prevStep()"><i class="fas fa-arrow-left"></i> Atrás</button>
+                <button type="button" class="btn btn-success btn-lg" onclick="generateReport()">
+                    <i class="fas fa-file-pdf"></i> Generar Reporte PDF
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- PLANTILLA DE REPORTE (oculta) -->
+<div id="report-template">
+    <div class="report-header">
+        <h2 style="color: #667eea;">Detección de Necesidades de Capacitación</h2>
+        <p style="margin: 5px 0;"><strong>Código:</strong> FO-DH-103 REV.1</p>
+        <p style="margin: 5px 0;"><strong>Fecha:</strong> <span id="pdfFecha"></span></p>
+    </div>
+
+    <div class="report-section">
+        <h5>1. Información General</h5>
+        <div class="report-field"><strong>Departamento/Área:</strong> <span id="pdfDepartamento"></span></div>
+        <div class="report-field"><strong>Encargado de la Evaluación:</strong> <span id="pdfEncargado"></span></div>
+        <div class="report-field"><strong>Puesto del Encargado:</strong> <span id="pdfPuestoEncargado"></span></div>
+        <div class="report-field"><strong>Colaborador Evaluado:</strong> <span id="pdfColaborador"></span></div>
+        <div class="report-field"><strong>Cargo:</strong> <span id="pdfCargo"></span></div>
+    </div>
+
+    <div class="report-section">
+        <h5>2. Evaluación del Desempeño Actual</h5>
+        <div class="report-field"><strong>Desempeño General:</strong><br><span id="pdfDesempeno"></span></div>
+        <div class="report-field"><strong>Áreas de Oportunidad:</strong><br><span id="pdfAreasOportunidad"></span></div>
+    </div>
+
+    <div class="report-section">
+        <h5>3. Identificación de Habilidades</h5>
+        <div id="pdfCompetencias"></div>
+        <div class="report-field"><strong>Áreas Específicas a Mejorar:</strong><br><span id="pdfAreasEspecificas"></span></div>
+    </div>
+
+    <div class="report-section">
+        <h5>4. Método de Evaluación</h5>
+        <div class="report-field"><span id="pdfMetodoEvaluacion"></span></div>
+    </div>
+
+    <div class="report-section">
+        <h5>5. Objetivos de la Capacitación</h5>
+        <div class="report-field"><strong>Objetivos Específicos:</strong><br><span id="pdfObjetivosEspecificos"></span></div>
+        <div class="report-field"><strong>Resultados Esperados (Colaborador):</strong><br><span id="pdfResultadosColaborador"></span></div>
+        <div class="report-field"><strong>Resultados Esperados (Organización):</strong><br><span id="pdfResultadosOrganizacion"></span></div>
+    </div>
+
+    <div class="report-section">
+        <h5>7. Recomendaciones Finales</h5>
+        <div class="report-field"><span id="pdfRecomendaciones"></span></div>
+    </div>
+
+    <div class="report-section">
+        <h5>8. Clima Laboral</h5>
+        <div class="report-field"><span id="pdfClimaLaboral"></span></div>
+    </div>
+
+    <div class="report-section" style="margin-top: 50px;">
+        <p><strong>Nombre del Responsable:</strong> <span id="pdfNombreResponsable"></span></p>
+        <p><strong>Firma:</strong></p>
+        <img id="pdfSignature" src="" alt="Firma" class="signature-img">
+    </div>
+
+    <div style="text-align: center; margin-top: 30px; color: #999; font-size: 0.9rem; border-top: 1px solid #ddd; padding-top: 10px;">
+        FO-DH-103 REV.0
+    </div>
+</div>
+
+<!-- Panel de estado/descarga de la grabación de la sesión -->
+<div id="recordingPanel" style="position: fixed; right: 20px; bottom: 20px; background: white; padding: 10px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); z-index: 1200; font-size: 0.9rem; min-width: 200px; text-align: center;">
+    Iniciando grabación...
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<script>
+    
+    const suggestedNames = [
+        "Cesar Medina",
+        "Diana Rodríguez",
+"Cesar Vazquez",
+"Angel Ramírez",
+"Alejandra Muñoz",
+"Dulce Ruiz",
+"María Jose Aquino",
+"Leticia Menchaca",
+"Lizeth Montes",
+"Luis Ramiro Salazar",
+"Edwin Sebastián Sánchez",
+"Raúl Alvarado",
+"Etna Mendoza",
+"Karen Mendoza",
+"Magali Bustamante",
+"Adrian Hinojosa",
+"Zulema Oviedo",
+"Norelys Molero",
+"Jose Luis Ortega",
+"Eduardo Elohim Vazquez",
+"Andrea Villafuerte",
+"David Lopez",
+"Cristian Colchado",
+"Rigoberto Rivera",
+"Elizabeth Javier Carlos"
+    ];
+    const suggestedEncargados = [
+        "Jose Luis Ortega",
+"Magali Bustamante",
+"Andrea Villafuerte",
+"David Lopez",
+"Eduardo Elohim Vazquez",
+"Alejandro Mancilla Villarreal",
+"Alejandra Muñoz",
+"Héctor Santana",
+"Alejandro Mancilla Guerrero"
+
+    ];
+    let currentStep = 0;
+    const totalSteps = 10; // 0-fecha, 1-8 secciones, 9-firma
+    let signaturePad;
+    // Grabación de toda la sesión
+    let mediaRecorderSession = null;
+    let sessionStream = null;
+    let sessionChunks = [];
+    let sessionAudioBlob = null;
+
+    function initSessionRecorder() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            const panel = document.getElementById('recordingPanel');
+            if (panel) panel.textContent = 'Micrófono no soportado por el navegador';
+            return;
+        }
+
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+            sessionStream = stream;
+            try {
+                mediaRecorderSession = new MediaRecorder(stream);
+            } catch (e) {
+                console.warn('MediaRecorder no soportado:', e);
+                const panel = document.getElementById('recordingPanel');
+                if (panel) panel.textContent = 'Grabación no soportada';
+                return;
+            }
+
+            mediaRecorderSession.ondataavailable = function (e) {
+                if (e.data && e.data.size > 0) sessionChunks.push(e.data);
+            };
+
+            mediaRecorderSession.onstop = function () {
+                sessionAudioBlob = new Blob(sessionChunks, { type: 'audio/webm' });
+                const url = URL.createObjectURL(sessionAudioBlob);
+                const panel = document.getElementById('recordingPanel');
+                if (!panel) return;
+                panel.innerHTML = '';
+
+                const downloadLink = document.createElement('a');
+                downloadLink.href = url;
+                downloadLink.download = `GrabacionSesion_${(document.getElementById('colaborador')?.value||'sesion').replace(/ /g,'_')}_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.webm`;
+                downloadLink.className = 'btn btn-sm btn-outline-secondary';
+                downloadLink.textContent = 'Descargar grabación de la sesión';
+                panel.appendChild(downloadLink);
+
+                const audio = document.createElement('audio');
+                audio.controls = true;
+                audio.src = url;
+                audio.style.display = 'block';
+                audio.style.marginTop = '8px';
+                panel.appendChild(audio);
+            };
+
+            mediaRecorderSession.start();
+            const panel = document.getElementById('recordingPanel');
+            if (panel) panel.textContent = '🔴 Grabando sesión...';
+        }).catch(err => {
+            console.warn('No se pudo acceder al micrófono', err);
+            const panel = document.getElementById('recordingPanel');
+            if (panel) panel.textContent = 'Acceso a micrófono denegado';
+        });
+    }
+
+    function stopSessionRecording() {
+        return new Promise(resolve => {
+            if (mediaRecorderSession && mediaRecorderSession.state !== 'inactive') {
+                mediaRecorderSession.stop();
+                if (sessionStream) {
+                    sessionStream.getTracks().forEach(t => t.stop());
+                    sessionStream = null;
+                }
+                resolve();
+            } else {
+                resolve();
+            }
+        });
+    }
+
+    // Inicialización
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('fecha').valueAsDate = new Date();
+        renderQuickNamesEncargado();
+        renderQuickNames();
+        initSignaturePad();
+        initSessionRecorder();
+    });
+
+    // Renderizar botones de nombres rápidos
+    function renderQuickNames() {
+        const container = document.getElementById('quickNames');
+        suggestedNames.forEach(name => {
+            const btn = document.createElement('button');
+            btn.className = 'quick-select-btn';
+            btn.type = 'button';
+            btn.textContent = name;
+            btn.onclick = () => {
+                document.getElementById('colaborador').value = name;
+            };
+            container.appendChild(btn);
+        });
+    }
+    function renderQuickNamesEncargado() {
+        const container = document.getElementById('quickNamesEncargado');
+        suggestedEncargados.forEach(name => {
+            const btn = document.createElement('button');
+            btn.className = 'quick-select-btn';
+            btn.type = 'button';
+            btn.textContent = name;
+            btn.onclick = () => {
+                document.getElementById('encargado').value = name;
+            };
+            container.appendChild(btn);
+        });
+    }
+    // Agregar fila de competencias
+    function addCompetenciaRow() {
+        const table = document.getElementById('competenciasTable');
+        const row = table.insertRow();
+        row.innerHTML = `
+            <td><input type="text" placeholder="Competencia" class="comp-area"></td>
+            <td>
+                <select class="comp-actual">
+                    <option value="">-</option>
+                    <option value="Bajo">Bajo</option>
+                    <option value="Medio">Medio</option>
+                    <option value="Alto">Alto</option>
+                </select>
+            </td>
+            <td>
+                <select class="comp-requerido">
+                    <option value="">-</option>
+                    <option value="Bajo">Bajo</option>
+                    <option value="Medio">Medio</option>
+                    <option value="Alto">Alto</option>
+                </select>
+            </td>
+            <td>
+                <select class="comp-tipo">
+                    <option value="">-</option>
+                    <option value="Interna">Interna</option>
+                    <option value="Externa">Externa</option>
+                </select>
+            </td>
+            <td><input type="number" class="comp-duracion" placeholder="8"></td>
+            <td>
+                <select class="comp-prioridad">
+                    <option value="">-</option>
+                    <option value="Alta">Alta</option>
+                    <option value="Media">Media</option>
+                    <option value="Baja">Baja</option>
+                </select>
+            </td>
+        `;
+    }
+
+    // Navegación
+    function updateProgress() {
+        const progress = ((currentStep + 1) / totalSteps) * 100;
+        document.getElementById('progressBar').style.width = `${progress}%`;
+    }
+
+    function showStep(stepIndex) {
+        document.querySelectorAll('.step-container').forEach(el => el.classList.remove('active'));
+        
+        let stepId = '';
+        if (stepIndex === 0) stepId = 'step0';
+        else if (stepIndex >= 1 && stepIndex <= 7) stepId = `step${stepIndex}`;
+        else stepId = 'stepSignature';
+
+        document.getElementById(stepId).classList.add('active');
+        updateProgress();
+    }
+
+    function nextStep() {
+        if (currentStep === 0 && !document.getElementById('fecha').value) {
+            return alert("Por favor selecciona la fecha.");
+        }
+        if (currentStep === 1 && !document.getElementById('colaborador').value) {
+            return alert("Por favor ingresa el nombre del colaborador.");
+        }
+        
+        currentStep++;
+        showStep(currentStep);
+        window.scrollTo(0, 0);
+    }
+
+    function prevStep() {
+        if (currentStep > 0) {
+            currentStep--;
+            showStep(currentStep);
+            window.scrollTo(0, 0);
+        }
+    }
+
+    // Reconocimiento de voz (toggle on/off, modo continuo)
+    let recognition;
+    let recognizing = false;
+    let currentRecordingField = null;
+    let restartOnEnd = false;
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.continuous = true; // pedimos continuidad
+        recognition.interimResults = true; // opcional: ver resultados interinos
+        recognition.lang = 'es-MX';
+    }
+
+    function startRecognition(fieldId) {
+        if (!recognition) {
+            alert("Tu navegador no soporta reconocimiento de voz. Usa Chrome o Edge.");
+            return;
+        }
+
+        const textArea = document.getElementById(fieldId);
+        const micIcon = document.getElementById(`micIcon${fieldId}`);
+        const status = document.getElementById(`recordingStatus${fieldId}`);
+        const micBtn = micIcon && micIcon.closest('.mic-btn');
+
+        // Si ya está grabando el mismo campo, no hacer nada
+        if (recognizing && currentRecordingField === fieldId) return;
+
+        // Si estaba grabando otro campo, detenerlo primero
+        if (recognizing && currentRecordingField && currentRecordingField !== fieldId) {
+            stopRecognition();
+        }
+
+        currentRecordingField = fieldId;
+        restartOnEnd = true;
+        if (micBtn) micBtn.classList.add('listening');
+        if (status) status.style.display = 'block';
+        recognizing = true;
+
+        recognition.onresult = function(event) {
+            let finalTranscript = '';
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                const res = event.results[i];
+                if (res.isFinal) {
+                    finalTranscript += res[0].transcript;
+                }
+            }
+            if (finalTranscript) {
+                textArea.value += (textArea.value ? ' ' : '') + finalTranscript;
+            }
+        };
+
+        recognition.onerror = function(event) {
+            console.error('SpeechRecognition error', event);
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                stopRecognition();
+                alert('Error en el reconocimiento de voz: ' + event.error);
+            }
+        };
+
+        recognition.onend = function() {
+            // Si queremos seguir escuchando (modo switch on), reiniciamos
+            if (restartOnEnd && currentRecordingField === fieldId) {
+                try { recognition.start(); } catch (e) { console.warn(e); }
+            } else {
+                recognizing = false;
+                currentRecordingField = null;
+                if (micBtn) micBtn.classList.remove('listening');
+                if (status) status.style.display = 'none';
+            }
+        };
+
+        try { recognition.start(); } catch (e) { console.warn(e); }
+    }
+
+    function stopRecognition() {
+        if (!recognition || !recognizing) return;
+        restartOnEnd = false;
+        try { recognition.stop(); } catch (e) { console.warn(e); }
+
+        const fieldId = currentRecordingField;
+        if (fieldId) {
+            const micIcon = document.getElementById(`micIcon${fieldId}`);
+            const status = document.getElementById(`recordingStatus${fieldId}`);
+            const micBtn = micIcon && micIcon.closest('.mic-btn');
+            if (micBtn) micBtn.classList.remove('listening');
+            if (status) status.style.display = 'none';
+        }
+
+        recognizing = false;
+        currentRecordingField = null;
+    }
+
+    function toggleRecording(fieldId) {
+        if (!recognition) {
+            alert("Tu navegador no soporta reconocimiento de voz. Usa Chrome o Edge.");
+            return;
+        }
+
+        if (recognizing && currentRecordingField === fieldId) {
+            stopRecognition();
+        } else {
+            startRecognition(fieldId);
+        }
+    }
+
+    // Firma
+    function initSignaturePad() {
+        const canvas = document.getElementById('signature-pad');
+        
+        function resizeCanvas() {
+            const ratio = Math.max(window.devicePixelRatio || 1, 1);
+            canvas.width = canvas.offsetWidth * ratio;
+            canvas.height = canvas.offsetHeight * ratio;
+            canvas.getContext("2d").scale(ratio, ratio);
+        }
+        window.onresize = resizeCanvas;
+        resizeCanvas();
+
+        signaturePad = new SignaturePad(canvas, {
+            backgroundColor: 'rgba(255, 255, 255, 0)',
+            penColor: 'rgb(0, 0, 0)'
+        });
+    }
+
+    function clearSignature() {
+        signaturePad.clear();
+    }
+
+    // Generar reporte PDF
+    async function generateReport() {
+        if (signaturePad.isEmpty()) {
+            return alert("Por favor, firme el documento antes de finalizar.");
+        }
+        if (!document.getElementById('nombreResponsable').value) {
+            return alert("Por favor, ingrese el nombre del responsable.");
+        }
+
+        // Detener la grabación de la sesión y preparar la descarga
+        await stopSessionRecording();
+
+        // Poblar datos
+        document.getElementById('pdfFecha').textContent = document.getElementById('fecha').value;
+        document.getElementById('pdfDepartamento').textContent = document.getElementById('departamento').value || 'N/A';
+        document.getElementById('pdfEncargado').textContent = document.getElementById('encargado').value || 'N/A';
+        document.getElementById('pdfPuestoEncargado').textContent = document.getElementById('puestoEncargado').value || 'N/A';
+        document.getElementById('pdfColaborador').textContent = document.getElementById('colaborador').value || 'N/A';
+        document.getElementById('pdfCargo').textContent = document.getElementById('cargo').value || 'N/A';
+        
+        document.getElementById('pdfDesempeno').textContent = document.getElementById('desempeno').value || 'Sin información';
+        document.getElementById('pdfAreasOportunidad').textContent = document.getElementById('areasOportunidad').value || 'Sin información';
+        
+        // Tabla de competencias
+        const competenciasDiv = document.getElementById('pdfCompetencias');
+        competenciasDiv.innerHTML = '<table style="width: 100%; border-collapse: collapse; margin: 10px 0;"><thead><tr style="background: #667eea; color: white;"><th style="padding: 8px; border: 1px solid #ddd;">Competencia</th><th style="padding: 8px; border: 1px solid #ddd;">Nivel Actual</th><th style="padding: 8px; border: 1px solid #ddd;">Nivel Requerido</th><th style="padding: 8px; border: 1px solid #ddd;">Tipo</th><th style="padding: 8px; border: 1px solid #ddd;">Duración</th><th style="padding: 8px; border: 1px solid #ddd;">Prioridad</th></tr></thead><tbody>';
+        
+        const rows = document.querySelectorAll('#competenciasTable tr');
+        rows.forEach(row => {
+            const area = row.querySelector('.comp-area')?.value;
+            if (area) {
+                const actual = row.querySelector('.comp-actual').value || '-';
+                const requerido = row.querySelector('.comp-requerido').value || '-';
+                const tipo = row.querySelector('.comp-tipo').value || '-';
+                const duracion = row.querySelector('.comp-duracion').value || '-';
+                const prioridad = row.querySelector('.comp-prioridad').value || '-';
+                
+                competenciasDiv.innerHTML += `<tr>
+                    <td style="padding: 8px; border: 1px solid #ddd;">${area}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">${actual}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">${requerido}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">${tipo}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">${duracion}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">${prioridad}</td>
+                </tr>`;
+            }
+        });
+        competenciasDiv.innerHTML += '</tbody></table>';
+        
+        document.getElementById('pdfAreasEspecificas').textContent = document.getElementById('areasEspecificas').value || 'Sin información';
+        document.getElementById('pdfMetodoEvaluacion').textContent = document.getElementById('metodoEvaluacion').value || 'Sin información';
+        document.getElementById('pdfObjetivosEspecificos').textContent = document.getElementById('objetivosEspecificos').value || 'Sin información';
+        document.getElementById('pdfResultadosColaborador').textContent = document.getElementById('resultadosColaborador').value || 'Sin información';
+        document.getElementById('pdfResultadosOrganizacion').textContent = document.getElementById('resultadosOrganizacion').value || 'Sin información';
+        
+        document.getElementById('pdfRecomendaciones').textContent = document.getElementById('recomendaciones').value || 'Sin información';
+        document.getElementById('pdfClimaLaboral').textContent = document.getElementById('climaLaboral').value || 'Sin información';
+        
+        document.getElementById('pdfNombreResponsable').textContent = document.getElementById('nombreResponsable').value;
+        document.getElementById('pdfSignature').src = signaturePad.toDataURL();
+
+        // Generar PDF
+        const element = document.getElementById('report-template');
+        element.style.display = 'block';
+
+        const opt = {
+            margin: 10,
+            filename: `DNC_${document.getElementById('colaborador').value.replace(/ /g, '_')}_${document.getElementById('fecha').value}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opt).from(element).save().then(() => {
+            element.style.display = 'none';
+            alert("✅ Reporte FO-DH-103 generado exitosamente!");
+        });
+    }
+</script>
+
+</body>
+</html>
